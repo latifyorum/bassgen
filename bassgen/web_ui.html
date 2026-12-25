@@ -111,6 +111,17 @@ function translateResults(){
   document.querySelectorAll('#out .dl').forEach(a=>a.textContent=tr('MIDI indir','Download MIDI'));
 }
 Studio.init({
+  help:{
+    bpm:["Boşsa MIDI dosyasının temposunu, akor metninde 140 BPM’i kullanır.","Uses the MIDI file’s tempo when blank, or 140 BPM for chord text."],
+    chords:["Bas partisinin izleyeceği akorları yaz. Dm:2, Dm akorunu iki ölçü sürdürür.","Enter the chords for the bassline. Dm:2 holds Dm for two bars."],
+    midi:["Akorları ve tempoyu bir MIDI dosyasından alır.","Reads the chords and tempo from a MIDI file."],
+    bars:["Bas partisinin uzunluğunu belirler. Boşsa akor dizisinin uzunluğu kullanılır.","Sets the bassline length. Leave blank to use the progression length."],
+    n:["Üretilecek bas partisi sayısını belirler.","Sets how many basslines to generate."],
+    seed:["Aynı ayarlar ve seed ile aynı bas partilerini yeniden üretir.","Recreates the same basslines with the same settings and seed."],
+    style:["Bas partisinin ritim ve nota seçimlerini yönlendirir.","Guides rhythm and note choices for the bassline."],
+    tpl:["Stil içindeki ritim kalıbını seçer. Otomatik ayarda kalıbı üretici seçer.","Chooses a rhythmic pattern within the style. Auto lets the generator choose."],
+    instrument:["Dinlerken elektro bas veya akustik kontrbas kullanır.","Chooses electric bass or acoustic double bass for playback."]
+  },
   pad:true,
   stars:{
     name:"bassgen", items:()=>data?.variants ?? [], rows:"#out .card",
