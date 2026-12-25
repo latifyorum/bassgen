@@ -32,7 +32,13 @@ bassgen --text "Am F C G" --style rock --n 8 --out out
 bassgen --chords examples/am_f_c_g.mid --style metal --template gallop --bars 8 --seed 7
 ```
 
-Kurulum komutu BassGen'i kurar ve ortak akor ayrıştırıcısını GitHub'daki sabit bir Musiccore sürümünden alır.
+Kurulum komutu BassGen'i ve GitHub'da belirli bir commit'e sabitlenmiş Musiccore paketini kurar. Kurulum sırasında Git erişilebilir olmalı.
+
+## Web arayüzünde dinleme ve indirme
+
+**Önizleme sesi** menüsünden Swagbass elektro bası veya Meatbass akustik kontrbası seç. **Akorları da çal** piyano eşliği ekler. **Space** veya **Dinle**, seçili bas partisini çalar ya da durdurur. Ayar açıklaması için **ⓘ** simgesinin üzerine gel veya klavyeyle odaklan.
+
+Alt çubukta varyasyonları **☆** ile işaretleyip **Yıldızlı MIDI’ler** düğmesiyle ayrı MIDI dosyaları içeren tek bir ZIP indirebilirsin. [Musiccore çalışma alanında](https://github.com/latifyorum/musiccore#musiccore-workspace) her modülde bir varyasyon seçip **Birlikte dinle** kutusunu işaretleyerek üç partiyi aynı anda başlatabilirsin.
 
 ## Yazılan akorlar
 

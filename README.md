@@ -32,7 +32,13 @@ bassgen --text "Am F C G" --style rock --n 8 --out out
 bassgen --chords examples/am_f_c_g.mid --style metal --template gallop --bars 8 --seed 7
 ```
 
-The install command installs BassGen and pulls its shared chord parser from a tagged Musiccore version on GitHub.
+The install command installs BassGen and pulls its pinned Musiccore revision from GitHub. Git must be available during installation.
+
+## Web playback and export
+
+**Preview sound** switches between Swagbass electric bass and Meatbass acoustic double bass. **Play chords** adds piano accompaniment. Press **Space** or **Play** to start or stop the selected bassline. Hover over **ⓘ** or focus it for a setting explanation.
+
+Mark variations with **☆** in the transport and click **Starred MIDI** to download one ZIP containing the selected MIDI files. In the [Musiccore workspace](https://github.com/latifyorum/musiccore#musiccore-workspace), select a variation in each app and check **Play together** next to **Play** to hear the three parts start together.
 
 ## Typed chords
 
