@@ -6,6 +6,7 @@
 <title>BassGen</title>
 <link rel="stylesheet" href="/studio.css">
 <script src="/studio.js"></script>
+<script src="/piano.js"></script>
 <style>
 .seed {display:flex;gap:5px}
 .seed button {padding-inline:7px}
@@ -42,6 +43,12 @@
   <label>Seed<span class="seed"><input id="seed" type="number" value="42"><button type="button" id="dice" data-en="New">Yeni</button></span></label>
   <label><span data-en="Style">Stil</span><select id="style"></select></label>
   <label><span data-en="Rhythm template">Ritim şablonu</span><select id="tpl"></select></label>
+  <label><span data-en="Preview sound">Önizleme sesi</span>
+    <select id="instrument">
+      <option value="electric-bass" data-en="Electric bass">Elektro bas</option>
+      <option value="upright-bass" data-en="Acoustic double bass">Akustik kontrbas</option>
+    </select>
+  </label>
  </div>
  <div class="actions">
   <p class="error" id="err" role="alert"></p>
@@ -198,44 +205,52 @@ function draw(cv, v) {
   g.globalAlpha = 1;
 }
 
+let pianoRequest = 0;
 function stop() {
+  pianoRequest++;
   if (!cur) return;
   clearTimeout(cur.t); cancelAnimationFrame(cur.raf);
+  for (const node of cur.nodes) node.stop();
   cur.master.gain.setTargetAtTime(0, ctx.currentTime, .02);
   setTimeout(m => m.disconnect(), 300, cur.master);
   Studio.playing(); cur.btn.textContent = tr('Dinle','Play'); cur.ph.style.opacity = 0; cur = null;
 }
 
-function play(v, btn, ph) {
+async function play(v, btn, ph) {
   const same = cur && cur.v === v; stop(); if (same) return;
-  ctx = ctx || new AudioContext(); ctx.resume();
+  ctx = ctx || new AudioContext();
+  const request = pianoRequest;
+  const pad = $('#pad').checked;
+  const pitches = v.notes.map(n => n.pitch);
+  const chordPitches = pad ? data.chords.flatMap(ch => ch.pcs.map(pc => 60 + pc)) : [];
+  let tone, chords;
+  try {
+    [tone, chords] = await Promise.all([
+      Samples.prepare(ctx, $('#instrument').value, pitches),
+      pad && Samples.prepare(ctx, 'piano', chordPitches)
+    ]);
+  }
+  catch (_) { if (request === pianoRequest) $('#err').textContent = Samples.error(tr(true, false)); return; }
+  if (request !== pianoRequest) return;
+  $('#err').textContent = '';
   const sd = 60 / data.bpm / 4, dur = data.bars * 16 * sd, reps = $('#loop').checked ? 16 : 1;
   const master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination);
   const t0 = ctx.currentTime + .05;
-  const tone = (m, start, len, vel, type, gain) => {
-    const o = ctx.createOscillator(), e = ctx.createGain(); o.type = type;
-    o.frequency.value = 440 * 2 ** ((m - 69) / 12);
-    const a = gain * vel / 127;
-    e.gain.setValueAtTime(0, start); e.gain.linearRampToValueAtTime(a, start + .01);
-    e.gain.setValueAtTime(a, start + Math.max(.02, len - .04)); e.gain.linearRampToValueAtTime(0, start + len);
-    o.connect(e); e.connect(master); o.start(start); o.stop(start + len + .02);
-  };
+  const nodes = [];
   for (let k = 0; k < reps; k++) {
     const base = t0 + k * dur;
-    v.notes.forEach(n => {  // sine for the sub, quiet triangle so it's audible on small speakers
-      const len = Math.max(.06, n.length * sd);
-      tone(n.pitch, base + n.step * sd, len, n.velocity, 'sine', .8);
-      tone(n.pitch, base + n.step * sd, len, n.velocity, 'triangle', .2);
-    });
-    if ($('#pad').checked) data.chords.forEach(c => c.pcs.forEach(pc =>
-      tone(60 + pc, base + c.start * sd, (c.end - c.start) * sd, 60, 'triangle', .1)));
+    v.notes.forEach(n => nodes.push(tone(master, n.pitch, base + n.step * sd, n.length * sd, .55 * n.velocity / 127, n.velocity)));
+    if (pad) data.chords.forEach(c => c.pcs.forEach(pc =>
+      nodes.push(chords(master, 60 + pc, base + c.start * sd, (c.end - c.start) * sd, .10))));
   }
-  cur = {v, btn, ph, master, t: setTimeout(stop, reps * dur * 1000 + 300), raf: 0};
+  cur = {v, btn, ph, master, nodes, t: setTimeout(stop, reps * dur * 1000 + 300), raf: 0};
   Studio.playing(dur); btn.textContent = tr('Durdur','Stop');
   const start = performance.now();
   const tick = () => { ph.style.opacity = 1; ph.style.left = (((performance.now() - start) / 1000) % dur / dur * 100) + '%'; cur.raf = requestAnimationFrame(tick); };
   tick();
 }
+
+$('#instrument').addEventListener('change', stop);
 
 function fromChordgen() {
   const params = new URLSearchParams(location.hash.slice(1));
