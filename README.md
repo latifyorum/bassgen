@@ -23,6 +23,8 @@ python -m pip install -r requirements.txt
 bassgen-web                       # opens http://127.0.0.1:8765
 ```
 
+![BassGen web UI](docs/screenshots/bassgen-en.png)
+
 Command line:
 
 ```bash

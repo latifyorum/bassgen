@@ -23,6 +23,8 @@ python -m pip install -r requirements.txt
 bassgen-web                       # http://127.0.0.1:8765 adresini açar
 ```
 
+![BassGen web arayüzü](docs/screenshots/bassgen-tr.png)
+
 Komut satırı:
 
 ```bash
