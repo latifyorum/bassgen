@@ -2,6 +2,7 @@
 import argparse, base64, json, os, tempfile, webbrowser
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from musiccore.studio import serve_asset
 from .core import parse_chords, prog_bars
 from .chordtext import parse_chord_text
 from .styles import STYLES, get_style
@@ -61,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if serve_asset(self):
+            return
         if self.path == "/api/meta":
             self._send(200, {"styles": [{"id": s.id, "label": s.label, "templates": list(s.templates)} for s in STYLES.values()]})
         elif self.path in ("/", "/index.html"):

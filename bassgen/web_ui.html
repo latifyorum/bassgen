@@ -3,99 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bassgen</title>
+<title>BassGen</title>
+<link rel="stylesheet" href="/studio.css">
+<script src="/studio.js"></script>
 <style>
-:root{--bg:#1f1830;--panel:#2a2140;--line:#3a2f57;--text:#f1ebfa;--muted:#a99cc4;--accent:#ff9f45;
-  font-family:Bahnschrift,"Segoe UI",system-ui,sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
-main{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
-aside{background:var(--panel);padding:24px 20px;display:flex;flex-direction:column;gap:14px;border-right:1px solid var(--line)}
-h1{margin:0;font-size:26px;font-weight:600}
-label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px}
-label.chk{flex-direction:row;align-items:center;gap:8px}
-input,select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;width:100%}
-input[type=checkbox]{width:auto}
-input[type=file]{padding:6px;font-size:13px}
-textarea{resize:vertical}
-textarea:disabled{opacity:.45}
-.hint{margin:-6px 0 0;color:var(--muted);font-size:12.5px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seed{display:flex;gap:6px}
-button,.dl{font:inherit;font-size:14px;cursor:pointer;border-radius:6px;padding:7px 14px;border:1px solid var(--line);background:transparent;color:var(--text);text-decoration:none}
-button:hover,.dl:hover{border-color:var(--muted)}
-#go{background:var(--accent);border-color:var(--accent);color:#2b1a05;font-weight:600;padding:11px}
-#go:disabled{opacity:.6}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#err{color:#ff8a8a;margin:0;min-height:1.2em;font-size:14px}
-section{padding:24px 28px;min-width:0}
-.sum{margin:0 0 16px;color:var(--muted)}
-.sum i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 12px}
-.empty{color:var(--muted);max-width:42ch}
-article{padding:14px 0;border-top:1px solid var(--line)}
-article header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-article header span{color:var(--muted);font-size:13px}
-.sp{flex:1}
-.roll{position:relative}
-canvas{display:block;width:100%}
-.ph{position:absolute;top:0;bottom:0;left:0;width:2px;background:#fff;opacity:0;pointer-events:none}
-@media(max-width:820px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}section{padding:18px 16px}}
+.seed {display:flex;gap:5px}
+.seed button {padding-inline:7px}
+#out {display:grid;gap:14px}
+.roll {position:relative;overflow:hidden;margin-top:10px}
+.ph {position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--ink);opacity:0;pointer-events:none}
+#out header span {overflow-wrap:anywhere}
+#out .dl {font-size:13px}
 </style>
 </head>
-<body>
-<main>
+<body class="studio">
+<header class="context">
+  <h1 class="brand" data-icon="logo">BassGen</h1>
+  <label>Tempo <input id="bpm" type="number" min="20" max="400" placeholder="Auto"> BPM</label>
+  <span><span data-en="Bars">Ölçü</span> &nbsp;<b id="length">—</b></span>
+  <b class="sequence"></b>
+</header>
+<div class="layout">
 <aside>
-  <h1>bassgen</h1>
-  <label>Akorlar
-    <textarea id="chords" rows="3">Am F C G</textarea>
+ <div class="settings">
+  <h2 class="heading" data-icon="settings"><span data-en="Generation settings">Üretim ayarları</span></h2>
+  <label class="w"><span data-en="Chords">Akorlar</span>
+    <textarea id="chords" rows="2">Am F C G</textarea>
   </label>
-  <p class="hint">Her akor 1 bar sürer. Süre için :2 ekle (Dm:2). Örnek: Am F7 C Gsus</p>
-  <label>veya akor MIDI dosyası
+  <p class="w hint" data-en="One bar per chord. Append :2 for two bars (Dm:2).">Her akor bir ölçü sürer. İki ölçü için sonuna :2 ekle (Dm:2).</p>
+  <label class="w"><span data-en="Or choose a chord MIDI file">Veya akor MIDI dosyası seç</span>
     <input type="file" id="midi" accept=".mid,.midi">
   </label>
-  <button type="button" id="clear" hidden>MIDI dosyasını kaldır</button>
+  <button class="w" type="button" id="clear" hidden data-en="Remove MIDI file">MIDI dosyasını kaldır</button>
   <div class="two">
-    <label>BPM <input id="bpm" type="number" min="20" max="400" placeholder="otomatik"></label>
-    <label>Bar sayısı <input id="bars" type="number" min="1" max="64" placeholder="akora göre"></label>
+    <label><span data-en="Bars">Ölçü sayısı</span><input id="bars" type="number" min="1" max="64"></label>
+    <label><span data-en="Variations">Varyasyon</span><input id="n" type="number" min="1" max="32" value="8"></label>
   </div>
-  <div class="two">
-    <label>Varyant sayısı <input id="n" type="number" min="1" max="32" value="8"></label>
-    <label>Seed <span class="seed"><input id="seed" type="number" value="42"><button type="button" id="dice" title="Yeni seed">Yeni</button></span></label>
-  </div>
-  <label>Stil <select id="style"></select></label>
-  <label>Ritim şablonu <select id="tpl"><option value="">Otomatik</option></select></label>
-  <label class="chk"><input type="checkbox" id="pad" checked> Akorları da çal</label>
-  <label class="chk"><input type="checkbox" id="loop" checked> Döngüde çal</label>
-  <button id="go">Bassline üret</button>
-  <p id="err" role="alert"></p>
+  <label>Seed<span class="seed"><input id="seed" type="number" value="42"><button type="button" id="dice" data-en="New">Yeni</button></span></label>
+  <label><span data-en="Style">Stil</span><select id="style"></select></label>
+  <label><span data-en="Rhythm template">Ritim şablonu</span><select id="tpl"></select></label>
+ </div>
+ <div class="actions">
+  <p class="error" id="err" role="alert"></p>
+  <button class="primary" id="go" data-icon="make" disabled><span data-en="Generate">Üret</span></button>
+ </div>
 </aside>
-<section id="out"><p class="empty">Akorları yaz ya da bir MIDI dosyası seç, sonra Bassline üret'e bas. Her varyantı dinleyebilir, beğendiğini MIDI olarak indirebilirsin.</p></section>
+<main class="work">
+  <div class="intro"><h2 data-en="Basslines">Bas partileri</h2></div>
+  <div class="empty" data-icon="bassgen">
+    <strong data-en="Create a bassline">Bas partisi oluştur</strong>
+    <p data-en="Enter chords or choose a MIDI file. Select a style and click Generate to compare variations.">Akorları yaz veya bir MIDI dosyası seç. Stilini belirleyip Üret’e basarak varyasyonları karşılaştırabilirsin.</p>
+  </div>
+  <p id="summary" class="summary"></p>
+  <div class="legend" hidden></div>
+  <section id="out"></section>
 </main>
+</div>
+<footer class="transport"><div class="downloads"><a id="dl" class="dl" data-icon="down" draggable="true"><span data-en="Download MIDI">MIDI indir</span></a></div></footer>
 <script>
 const $ = s => document.querySelector(s);
-const COL = {root:'#ff9f45', fifth:'#4fd1c5', octave:'#c3a1ff', approach:'#ffd166', tension:'#ff6b8b'};
+const COL = {root:'#ffbd64', fifth:'#4fd1c5', octave:'#c3a1ff', approach:'#ffd166', tension:'#ff6b8b'};
 const RL = {root:'kök', fifth:'beşli', octave:'oktav', approach:'yaklaşma', tension:'gerilim'};
 let STYLES = [];
 let midiB64 = null, data = null, ctx = null, cur = null, redraws = [];
 
+const {tr}=Studio;
+let selected=0;
+function syncForm(){
+  const sequence=$('.sequence');
+  sequence.textContent=sequence.title=midiB64?$('#midi').files[0]?.name:$('#chords').value;
+  $('#length').textContent=$('#bars').value||tr('Otomatik','Auto');
+}
+function select(i,scroll=false){
+  const cards=$('#out').children, card=cards[i];
+  if(!card)return;
+  if(selected!==i)stop();
+  cards[selected]?.classList.remove('selected');
+  selected=i;
+  card.classList.add('selected');
+  const link=card.querySelector('.dl');
+  $('#dl').href=link.href;
+  $('#dl').download=link.download;
+  $('#dl').ondragstart=link.ondragstart;
+  Studio.selection(i,cards.length);
+  if(scroll)card.scrollIntoView({block:'nearest'});
+}
+function styleLabel(s){
+  return s.id==='hybrid'?tr(s.label,'Trap rhythm + rock notes'):s.label;
+}
+function translateResults(){
+  if(!data)return;
+  const d=data;
+  const style=STYLES.find(s=>s.label===d.style);
+  $('#summary').textContent=[style?styleLabel(style):d.style,d.bars+tr(' ölçü',' bars'),d.bpm+' BPM',d.chords.map(c=>c.label).join(' ')].join(' · ');
+  const used = new Set(d.variants.flatMap(v=>v.notes.map(n=>n.role)));
+  $('.legend').innerHTML=Object.keys(COL).filter(r=>used.has(r)).map(r=>
+    `<span><i style="background:${COL[r]}"></i>${tr(RL[r],r)}</span>`).join('');
+  $('.legend').hidden=!used.size;
+  document.querySelectorAll('#out .play').forEach(btn=>btn.textContent=cur?.btn===btn?tr('Durdur','Stop'):tr('Dinle','Play'));
+  document.querySelectorAll('#out .dl').forEach(a=>a.textContent=tr('MIDI indir','Download MIDI'));
+}
+Studio.init({
+  pad:true,
+  step:delta=>select(selected+delta,true),
+  play:()=>$('#out .selected .play')?.click(),
+  change:()=>{
+    $('#bars').placeholder=tr('akora göre','auto');
+    if(STYLES.length){
+      STYLES.forEach((s,i)=>$('#style').options[i].textContent=styleLabel(s));
+      $('#tpl').options[0].textContent=tr('Otomatik','Automatic');
+    }
+    syncForm();
+    translateResults();
+  }
+});
+for(const id of ['#bars','#chords'])$(id).addEventListener('input',syncForm);
+addEventListener('hashchange',()=>queueMicrotask(syncForm));
+queueMicrotask(syncForm);
+
 function fillTpl() {
   const s = STYLES.find(x => x.id === $('#style').value);
-  $('#tpl').innerHTML = '<option value="">Otomatik</option>' + s.templates.map(t => `<option>${t}</option>`).join('');
+  $('#tpl').innerHTML = '<option value="">'+tr('Otomatik','Automatic')+'</option>' + s.templates.map(t => `<option>${t}</option>`).join('');
 }
 fetch('/api/meta').then(r => r.json()).then(m => {
   STYLES = m.styles;
-  $('#style').innerHTML = STYLES.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
-  fillTpl();
-});
+  $('#style').innerHTML = STYLES.map(s => `<option value="${s.id}">${styleLabel(s)}</option>`).join('');
+  fillTpl(); $('#go').disabled=false;
+}).catch(e=>$('#err').textContent=e.message);
 $('#style').onchange = fillTpl;
 
 $('#midi').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { midiB64 = r.result.split(',')[1]; $('#chords').disabled = true; $('#clear').hidden = false; };
+  r.onload = () => { midiB64 = r.result.split(',')[1]; $('#chords').disabled = true; $('#clear').hidden = false; syncForm(); };
   r.readAsDataURL(f);
 };
-$('#clear').onclick = () => { midiB64 = null; $('#midi').value = ''; $('#chords').disabled = false; $('#clear').hidden = true; };
+$('#clear').onclick = () => { midiB64 = null; $('#midi').value = ''; $('#chords').disabled = false; $('#clear').hidden = true; syncForm(); };
 $('#dice').onclick = () => { $('#seed').value = Math.floor(Math.random() * 100000); };
 
 $('#go').onclick = async () => {
@@ -114,14 +157,16 @@ $('#go').onclick = async () => {
 function render(d) {
   data = d; redraws = [];
   const out = $('#out');
-  const used = new Set(d.variants.flatMap(v => v.notes.map(n => n.role)));
-  const legend = Object.keys(COL).filter(r => used.has(r)).map(r => `<i style="background:${COL[r]}"></i>${RL[r]}`).join(' ');
-  out.innerHTML = `<p class="sum">${d.style}, ${d.bars} bar, ${d.bpm} BPM, ${d.chords.map(c => c.label).join(' ')} ${legend}</p>`;
+  $('.empty').hidden=true;
+  for(const a of out.querySelectorAll('.dl'))URL.revokeObjectURL(a.href);
+  out.replaceChildren();
   d.variants.forEach((v, i) => {
     const name = `bass_${String(i + 1).padStart(2, '0')}_${v.template}.mid`;
     const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(v.midi_b64), c => c.charCodeAt(0))], {type:'audio/midi'}));
     const el = document.createElement('article');
-    el.innerHTML = `<header><b>#${i + 1}</b><span>${v.template}</span><span class="sp"></span>
+    el.className='card';
+    el.addEventListener('click',()=>select(i),true);
+    el.innerHTML = `<header><b class="index">${String(i+1).padStart(2,'0')}</b><span>${v.template}</span><span class="sp"></span>
       <button class="play">Çal</button><a class="dl" href="${url}" download="${name}" draggable="true">MIDI indir</a></header>
       <div class="roll"><canvas></canvas><i class="ph"></i></div>`;
     out.appendChild(el);
@@ -130,6 +175,7 @@ function render(d) {
     el.querySelector('.dl').ondragstart = e => e.dataTransfer.setData('DownloadURL', `audio/midi:${name}:${url}`);
     const fn = () => draw(cv, v); fn(); redraws.push(fn);
   });
+  translateResults();select(0);Studio.showResults();
 }
 addEventListener('resize', () => redraws.forEach(f => f()));
 
@@ -142,8 +188,8 @@ function draw(cv, v) {
   let hi = ps.length ? Math.max(...ps) + 1 : 12;
   if (hi - lo < 12) { lo = Math.floor((hi + lo) / 2 - 6); hi = lo + 12; }
   const top = 18, ph = h - top - 2, sw = w / total, rh = ph / (hi - lo + 1);
-  for (let s = 0; s <= total; s += 4) { g.fillStyle = s % 16 ? '#2f2548' : '#5a4b80'; g.fillRect(Math.round(s * sw), top, 1, ph); }
-  g.font = '12px Bahnschrift, "Segoe UI", system-ui, sans-serif'; g.fillStyle = '#a99cc4';
+  for (let s = 0; s <= total; s += 4) { g.fillStyle = s % 16 ? '#30343a' : '#50565f'; g.fillRect(Math.round(s * sw), top, 1, ph); }
+  g.font = '12px "Segoe UI", system-ui, sans-serif'; g.fillStyle = '#adb4be';
   data.chords.forEach(c => g.fillText(c.label, c.start * sw + 4, 13));
   v.notes.forEach(n => {
     g.globalAlpha = .55 + .45 * n.velocity / 127; g.fillStyle = COL[n.role] || COL.root;
@@ -157,7 +203,7 @@ function stop() {
   clearTimeout(cur.t); cancelAnimationFrame(cur.raf);
   cur.master.gain.setTargetAtTime(0, ctx.currentTime, .02);
   setTimeout(m => m.disconnect(), 300, cur.master);
-  cur.btn.textContent = 'Çal'; cur.ph.style.opacity = 0; cur = null;
+  Studio.playing(); cur.btn.textContent = tr('Dinle','Play'); cur.ph.style.opacity = 0; cur = null;
 }
 
 function play(v, btn, ph) {
@@ -185,7 +231,7 @@ function play(v, btn, ph) {
       tone(60 + pc, base + c.start * sd, (c.end - c.start) * sd, 60, 'triangle', .1)));
   }
   cur = {v, btn, ph, master, t: setTimeout(stop, reps * dur * 1000 + 300), raf: 0};
-  btn.textContent = 'Durdur';
+  Studio.playing(dur); btn.textContent = tr('Durdur','Stop');
   const start = performance.now();
   const tick = () => { ph.style.opacity = 1; ph.style.left = (((performance.now() - start) / 1000) % dur / dur * 100) + '%'; cur.raf = requestAnimationFrame(tick); };
   tick();
