@@ -133,6 +133,11 @@ Studio.init({
   },
   step:delta=>select(selected+delta,true),
   play:()=>$('#out .selected .play')?.click(),
+  stop,
+  together:sync=>{
+    const card=$('#out .selected');
+    return card && play(data.variants[selected],card.querySelector('.play'),card.querySelector('.ph'),sync);
+  },
   change:()=>{
     $('#bars').placeholder=tr('akora göre','auto');
     if(STYLES.length){
@@ -235,11 +240,11 @@ function stop() {
   Studio.playing(); cur.btn.textContent = tr('Dinle','Play'); cur.ph.style.opacity = 0; cur = null;
 }
 
-async function play(v, btn, ph) {
-  const same = cur && cur.v === v; stop(); if (same) return;
+async function play(v, btn, ph, sync) {
+  const same = cur && cur.v === v; stop(); if (same && !sync) return;
   ctx = ctx || new AudioContext();
   const request = pianoRequest;
-  const pad = $('#pad').checked;
+  const pad = !sync && $('#pad').checked;
   const pitches = v.notes.map(n => n.pitch);
   const chordPitches = pad ? data.chords.flatMap(ch => ch.pcs.map(pc => 60 + pc)) : [];
   let tone, chords;
@@ -252,9 +257,10 @@ async function play(v, btn, ph) {
   catch (_) { if (request === pianoRequest) $('#err').textContent = Samples.error(tr(true, false)); return; }
   if (request !== pianoRequest) return;
   $('#err').textContent = '';
-  const sd = 60 / data.bpm / 4, dur = data.bars * 16 * sd, reps = $('#loop').checked ? 16 : 1;
+  const sd = 60 / data.bpm / 4, dur = data.bars * 16 * sd, reps = !sync && $('#loop').checked ? 16 : 1;
+  const t0 = sync ? await sync(ctx,dur) : ctx.currentTime+.05;
+  if (t0 === null || request !== pianoRequest) return;
   const master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination);
-  const t0 = ctx.currentTime + .05;
   const nodes = [];
   for (let k = 0; k < reps; k++) {
     const base = t0 + k * dur;
@@ -262,11 +268,11 @@ async function play(v, btn, ph) {
     if (pad) data.chords.forEach(c => c.pcs.forEach(pc =>
       nodes.push(chords(master, 60 + pc, base + c.start * sd, (c.end - c.start) * sd, .10))));
   }
-  cur = {v, btn, ph, master, nodes, t: setTimeout(stop, reps * dur * 1000 + 300), raf: 0};
+  cur = {v, btn, ph, master, nodes, t: setTimeout(stop, (Math.max(0,t0-ctx.currentTime)+reps*dur)*1000+300), raf: 0};
   Studio.playing(dur); btn.textContent = tr('Durdur','Stop');
-  const start = performance.now();
-  const tick = () => { ph.style.opacity = 1; ph.style.left = (((performance.now() - start) / 1000) % dur / dur * 100) + '%'; cur.raf = requestAnimationFrame(tick); };
+  const tick = () => { ph.style.opacity = 1; ph.style.left = (Math.max(0,ctx.currentTime-t0) % dur / dur * 100) + '%'; cur.raf = requestAnimationFrame(tick); };
   tick();
+  return true;
 }
 
 $('#instrument').addEventListener('change', stop);
