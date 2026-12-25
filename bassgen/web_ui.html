@@ -112,6 +112,14 @@ function translateResults(){
 }
 Studio.init({
   pad:true,
+  stars:{
+    name:"bassgen", items:()=>data?.variants ?? [], rows:"#out .card",
+    midi:async (_,i)=>{
+      const link=$('#out').children[i].querySelector('.dl');
+      return [link.download,await (await fetch(link.href)).blob()];
+    },
+    error:message=>$('#err').textContent=message
+  },
   step:delta=>select(selected+delta,true),
   play:()=>$('#out .selected .play')?.click(),
   change:()=>{

@@ -2,7 +2,7 @@
 import argparse, base64, json, os, tempfile, webbrowser
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from musiccore.studio import serve_asset
+from musiccore.studio import serve_asset, serve_midi_archive
 from .core import parse_chords, prog_bars
 from .chordtext import parse_chord_text
 from .styles import STYLES, get_style
@@ -73,6 +73,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        if serve_midi_archive(self):
+            return
         if self.path != "/api/generate":
             return self._send(404, {"error": "not found"})
         try:
