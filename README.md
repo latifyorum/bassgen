@@ -6,19 +6,19 @@ Türkçe: [README.tr.md](README.tr.md)
 
 ## Features
 
-- Input: typed chords (`Am F7 C Gsus Dm:2`) or a chord MIDI file
+- Input: typed chords (`Am F7 C/E Gsus4 Dm:2 G:0.5`) or a chord MIDI file
 - Genre presets: **trap (808)**, **rock**, **metal**, and a trap-rhythm + rock-notes **hybrid**
 - Role-labelled notes (root, fifth, octave, approach, tension), folded into each style's register
 - Local web UI: piano-roll preview, in-browser playback, MIDI download
 - Seeded and reproducible: same seed, same result
-- Pure Python, only dependency is [mido](https://github.com/mido/mido)
+- Dependencies: [mido](https://github.com/mido/mido) and [musiccore](https://github.com/latifyorum/musiccore)
 
 ## Quick start
 
 ```bash
 git clone https://github.com/latifyorum/bassgen.git
 cd bassgen
-pip install -e .
+python -m pip install -r requirements.txt
 
 bassgen-web                       # opens http://127.0.0.1:8765
 ```
@@ -30,7 +30,16 @@ bassgen --text "Am F C G" --style rock --n 8 --out out
 bassgen --chords examples/am_f_c_g.mid --style metal --template gallop --bars 8 --seed 7
 ```
 
-Without installing: `pip install mido`, then `python -m bassgen.web` or `python -m bassgen ...`.
+The install command installs BassGen and pulls its shared chord parser from a tagged Musiccore version on GitHub.
+
+## Typed chords
+
+`Am F7 C/E Gsus4 Dm:2 G:0.5`: separated by spaces, commas or `|`. The grammar is the shared one from `musiccore` (see its README for every quality and alias):
+
+- A chord type bassgen does not know is an error. It is never read as a plain major chord.
+- `:N` is the length in bars (default 1). N is a positive multiple of 0.25, with a dot: `C:0.5`, `Am:1.5`.
+- **Slash chords**: in `C/E` the first hit of the chord plays the bass note (E) instead of the root. Later notes of that chord still use the root, fifth, octave and so on. A half-step approach into a slash chord leads into its bass note. The piano roll label shows `C/E`.
+- The chord's family (maj / min / dim / sus) comes from its intervals: a minor third plus a flat fifth is dim, a minor third is min, a major third (aug included) is maj, no third (`5`, `sus2`, `sus4`, `7sus4`) is sus.
 
 ## Styles
 
@@ -52,9 +61,17 @@ chords -> parser -> rhythm (templates) -> pitch (roles) -> MIDI export
 
 ## Limitations and roadmap
 
-- Root detection is a simple triad-template match; slash chords (`C/E`) are not supported yet
+- Root detection for chord MIDI files is a simple triad-template match; it does not detect slash chords (typed `C/E` works)
+- A slash chord's bass note plays on the chord's first hit inside the rhythm template; if the template has no hit exactly where a chord starts (typically chords that start mid-bar, e.g. after a `:0.5`), the first hit that does fall inside the chord plays the bass
 - Rhythm comes from templates only. Planned: lock the rhythm to a kick or guitar-riff MIDI
 - Planned: variant scoring (kick collisions, consonance, density), slides and ghost notes for 808s
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest
+```
 
 ## License
 

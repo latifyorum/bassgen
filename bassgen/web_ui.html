@@ -55,7 +55,7 @@ canvas{display:block;width:100%}
   </label>
   <button type="button" id="clear" hidden>MIDI dosyasını kaldır</button>
   <div class="two">
-    <label>BPM <input id="bpm" type="number" min="40" max="300" placeholder="otomatik"></label>
+    <label>BPM <input id="bpm" type="number" min="20" max="400" placeholder="otomatik"></label>
     <label>Bar sayısı <input id="bars" type="number" min="1" max="64" placeholder="akora göre"></label>
   </div>
   <div class="two">
@@ -138,7 +138,8 @@ function draw(cv, v) {
   cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const total = data.bars * 16, ps = v.notes.map(n => n.pitch);
-  let lo = Math.min(...ps) - 1, hi = Math.max(...ps) + 1;
+  let lo = ps.length ? Math.min(...ps) - 1 : 0;
+  let hi = ps.length ? Math.max(...ps) + 1 : 12;
   if (hi - lo < 12) { lo = Math.floor((hi + lo) / 2 - 6); hi = lo + 12; }
   const top = 18, ph = h - top - 2, sw = w / total, rh = ph / (hi - lo + 1);
   for (let s = 0; s <= total; s += 4) { g.fillStyle = s % 16 ? '#2f2548' : '#5a4b80'; g.fillRect(Math.round(s * sw), top, 1, ph); }
@@ -189,6 +190,20 @@ function play(v, btn, ph) {
   const tick = () => { ph.style.opacity = 1; ph.style.left = (((performance.now() - start) / 1000) % dur / dur * 100) + '%'; cur.raf = requestAnimationFrame(tick); };
   tick();
 }
+
+function fromChordgen() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const chords = params.get('chords');
+  if (!chords) return;
+  if (midiB64) $('#clear').click();
+  $('#chords').value = chords;
+  $('#bars').value = '';
+  const bpm = params.get('bpm');
+  if (bpm) $('#bpm').value = bpm;
+  history.replaceState(null, '', location.pathname + location.search);
+}
+addEventListener('hashchange', fromChordgen);
+fromChordgen();
 </script>
 </body>
 </html>

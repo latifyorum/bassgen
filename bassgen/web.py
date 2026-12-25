@@ -32,7 +32,7 @@ def api_generate(p):
             os.unlink(path)
     else:
         segs, bpm = parse_chord_text(p.get("chords", "")), 140
-    bpm = _int(bpm_in, bpm, 40, 300)
+    bpm = _int(bpm_in, bpm, 20, 400)
     bars = _int(p.get("bars"), prog_bars(segs), 1, 64)
     n = _int(p.get("n"), 8, 1, 32)
     seed = _int(p.get("seed"), 42, 0, 10**9)
@@ -43,7 +43,8 @@ def api_generate(p):
     return {
         "bpm": bpm, "bars": bars, "style": style.label,
         "chords": [{"start": s.start_step, "end": s.end_step, "pcs": list(s.pcs),
-                    "label": NAMES[s.root] + SUFFIX[s.quality]} for s in segs],
+                    "label": NAMES[s.root] + SUFFIX[s.quality]
+                             + ("" if s.bass is None else "/" + NAMES[s.bass])} for s in segs],
         "variants": [{"template": t, "notes": [asdict(x) for x in notes],
                       "midi_b64": base64.b64encode(midi_bytes(notes, bpm)).decode()}
                      for t, notes in variants],

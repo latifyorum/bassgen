@@ -6,19 +6,19 @@ English: [README.md](README.md)
 
 ## Özellikler
 
-- Giriş: yazılmış akorlar (`Am F7 C Gsus Dm:2`) veya akor MIDI dosyası
+- Giriş: yazılmış akorlar (`Am F7 C/E Gsus4 Dm:2 G:0.5`) veya akor MIDI dosyası
 - Tür presetleri: **trap (808)**, **rock**, **metal** ve trap ritmi + rock notalarından oluşan **hybrid**
 - Role göre etiketli notalar (kök, beşli, oktav, yaklaşma, gerilim), her stilin menziline oturtulur
 - Yerel web arayüzü: piano roll önizleme, tarayıcıda dinleme, MIDI indirme
 - Seed'li ve tekrarlanabilir: aynı seed aynı sonucu verir
-- Saf Python, tek bağımlılık [mido](https://github.com/mido/mido)
+- Bağımlılıklar: [mido](https://github.com/mido/mido) ve [musiccore](https://github.com/latifyorum/musiccore)
 
 ## Hızlı başlangıç
 
 ```bash
 git clone https://github.com/latifyorum/bassgen.git
 cd bassgen
-pip install -e .
+python -m pip install -r requirements.txt
 
 bassgen-web                       # http://127.0.0.1:8765 adresini açar
 ```
@@ -30,7 +30,16 @@ bassgen --text "Am F C G" --style rock --n 8 --out out
 bassgen --chords examples/am_f_c_g.mid --style metal --template gallop --bars 8 --seed 7
 ```
 
-Kurmadan çalıştırmak için: `pip install mido`, ardından `python -m bassgen.web` veya `python -m bassgen ...`.
+Kurulum komutu BassGen'i kurar ve ortak akor ayrıştırıcısını GitHub'daki sabit bir Musiccore sürümünden alır.
+
+## Yazılan akorlar
+
+`Am F7 C/E Gsus4 Dm:2 G:0.5`: boşluk, virgül ya da `|` ile ayrılır. Kurallar `musiccore`'daki ortak kurallardır (tüm türler ve takma adlar için onun README'sine bak):
+
+- bassgen'in tanımadığı akor türü hatadır; asla sessizce düz majör akora dönüşmez.
+- `:N` akor süresidir, ölçü cinsinden (varsayılan 1). N pozitif ve 0.25'in katı olmalı, ondalık için nokta kullan: `C:0.5`, `Am:1.5`.
+- **Slash akorlar**: `C/E` akorunun ilk vuruşunda kök yerine bas nota (E) çalınır. O akorun sonraki notaları yine kök, beşli, oktav gibi kökten türer. Slash akora yarım ton yaklaşma, onun bas notasına yaklaşır. Piano roll etiketi `C/E` gösterir.
+- Akorun ailesi (maj / min / dim / sus) aralıklarından çıkar: küçük üçlü ve eksik beşli dim, küçük üçlü min, büyük üçlü (aug dahil) maj, üçlü yoksa (`5`, `sus2`, `sus4`, `7sus4`) sus.
 
 ## Stiller
 
@@ -52,9 +61,17 @@ akorlar -> parser -> ritim (şablonlar) -> perde (roller) -> MIDI çıktısı
 
 ## Sınırlar ve yol haritası
 
-- Kök tespiti basit bir triad şablon eşleştirmesi, slash akorlar (`C/E`) henüz desteklenmiyor
+- Akor MIDI dosyalarında kök tespiti basit bir triad şablon eşleştirmesi; slash akorları tespit etmez (yazılan `C/E` çalışır)
+- Slash akorun bas notası, akorun ritim şablonundaki ilk vuruşunda çalar; şablonun akorun tam başladığı yerde vuruşu yoksa (genelde ölçünün ortasında başlayan akorlar, örn. bir `:0.5`'ten sonra) akorun içine düşen ilk vuruş bas notayı çalar
 - Ritim yalnızca şablonlardan geliyor. Planlanan: ritmi kick veya gitar riff MIDI'sine kilitlemek
 - Planlanan: varyant puanlama (kick çakışması, uyum, yoğunluk), 808 için slide ve ghost note
+
+## Test
+
+```bash
+pip install pytest
+python -m pytest
+```
 
 ## Lisans
 

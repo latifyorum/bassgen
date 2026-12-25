@@ -1,6 +1,7 @@
 """Shared data model + chord MIDI parser."""
 from dataclasses import dataclass, field
 import math
+from typing import Optional
 import mido
 
 STEPS_PER_BAR = 16  # 16th-note grid
@@ -13,6 +14,7 @@ class ChordSegment:
     start_step: int
     end_step: int      # exclusive
     pcs: tuple = field(default_factory=tuple)  # all pitch classes in chord
+    bass: Optional[int] = None  # slash-chord bass pitch class (typed chords only); None = play the root
 
 
 @dataclass
@@ -97,6 +99,6 @@ def loop_segments(segs, total_bars):
             if s.start_step + off >= limit:
                 continue
             out.append(ChordSegment(s.root, s.quality, s.start_step + off,
-                                    min(s.end_step + off, limit), s.pcs))
+                                    min(s.end_step + off, limit), s.pcs, s.bass))
         rep += 1
     return out

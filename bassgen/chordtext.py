@@ -1,40 +1,48 @@
-"""Typed chords -> ChordSegments.  'Am F7 C Gsus Dm:2'  (:N = N bars, default 1)"""
-import re
+"""Typed chords -> ChordSegments.  'Am F7 C/E Gsus4 Dm:2 C:0.5'  (:N = N bars, default 1)
+
+A thin adapter: the chord grammar (qualities, aliases, slash bass, ":N" durations) lives in
+musiccore.chords. This file only maps each ChordSpec onto bassgen's 16th-note ChordSegment grid.
+Error messages stay Turkish, like the rest of bassgen.
+"""
+from musiccore.chords import ChordParseError, parse_chords
 from .core import ChordSegment, STEPS_PER_BAR
 
-_LETTER = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
-_ACC = {"": 0, "#": 1, "b": -1}
-_RX = re.compile(r"^([A-Ga-g])([#b]?)([^:/]*)(?::(\d+))?$")
+_ERRORS = {
+    "no_chord_text": "Akor listesi boş. Örnek: Am F C G",
+    "bad_chord": "'{token}' akor olarak okunamadı. Örnek: Am, F#m7, Bb, C/E, Dm:2",
+    "bad_duration": "'{token}' için süre geçersiz: :N biçiminde, N pozitif ve 0.25'in katı olmalı (örn. Dm:2, C:0.5)",
+}
+
+
+def segment_quality(intervals):
+    """maj / min / dim / sus, the same four families chord-MIDI detection reports.
+
+    Judged on the raw intervals (not reduced mod 12) so that an extension such as the #9 (15) of
+    7#9 is not mistaken for a minor third. aug and the dominant/extended chords count as maj; a
+    chord without a third (5, sus2, sus4, 7sus4) is sus.
+    """
+    iv = set(intervals)
+    if 3 in iv and 6 in iv:
+        return "dim"
+    if 3 in iv:
+        return "min"
+    if 4 in iv:
+        return "maj"
+    return "sus"
 
 
 def parse_chord_text(text):
-    toks = [t for t in re.split(r"[\s,|]+", text.strip()) if t]
-    if not toks:
-        raise ValueError("Akor listesi boş. Örnek: Am F C G")
+    try:
+        specs = parse_chords(text)
+    except ChordParseError as e:
+        raise ValueError(_ERRORS[e.code].format(**e.params)) from e
     segs, pos = [], 0
-    for t in toks:
-        if "/" in t:
-            raise ValueError(f"'{t}': slash akorlar henüz desteklenmiyor")
-        m = _RX.match(t)
-        if not m:
-            raise ValueError(f"'{t}' akor olarak okunamadı. Örnek: Am, F#m7, Bb, Dm:2")
-        letter, acc, suf, bars = m.groups()
-        root = (_LETTER[letter.upper()] + _ACC[acc]) % 12
-        s = suf.lower()
-        if s.startswith("dim"):
-            q, iv = "dim", [0, 3, 6]
-        elif s.startswith("sus"):
-            q, iv = "sus", [0, 5, 7]
-        elif s.startswith("m") and not s.startswith("maj"):
-            q, iv = "min", [0, 3, 7]
-        else:
-            q, iv = "maj", [0, 4, 7]
-        if "maj7" in s:
-            iv.append(11)
-        elif "7" in s:
-            iv.append(10)
-        n = max(1, int(bars)) if bars else 1
-        end = pos + n * STEPS_PER_BAR
-        segs.append(ChordSegment(root, q, pos, end, tuple(sorted({(root + i) % 12 for i in iv}))))
+    for spec in specs:
+        steps = spec.bars * STEPS_PER_BAR
+        if not steps.is_integer():  # cannot happen for multiples of 0.25 bars; keeps the grid honest
+            raise ValueError(f"{spec.bars} ölçü 16'lık adım ızgarasına oturmuyor")
+        end = pos + int(steps)
+        segs.append(ChordSegment(spec.root, segment_quality(spec.intervals), pos, end,
+                                 tuple(sorted(set(spec.tones))), spec.bass))
         pos = end
     return segs
